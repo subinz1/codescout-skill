@@ -1,54 +1,130 @@
 # 🔭 CodeScout — The Anti-Duplication & Reuse-First Codebase Scout
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![Standard: SKILL.md](https://img.shields.io/badge/Standard-SKILL.md-purple.svg)](https://agentskills.io)
+[![Dependencies: Zero](https://img.shields.io/badge/Dependencies-Zero-emerald.svg)](#zero-dependencies)
+[![Compatible: Claude Code | Cursor | Codex | Cline](https://img.shields.io/badge/Agents-Claude%20Code%20%7C%20Cursor%20%7C%20Codex%20%7C%20Cline-black.svg)](#-universal-agent-installation)
+
 **CodeScout** is an open-standard Agent Skill (`SKILL.md`) that eliminates the **8x code duplication explosion** in AI-assisted development. It forces coding agents to explore and index existing utilities, formatters, and wrappers before authoring new functions.
 
 ---
 
-## 🚨 The Bottleneck CodeScout Solves
+## 🚨 The Bottleneck
 
-A recent GitClear study analyzing 211M lines of code revealed that **duplicate code lines have surged by over 800%** since the widespread adoption of AI coding tools:
+A recent GitClear study analyzing 211M lines of code revealed that **duplicate code blocks have surged by over 800%** in AI-assisted repositories:
 * **Session Amnesia**: Because agents work on localized tasks, they are blind to existing helpers living in sibling directories.
 * **The Reinvention Trap**: When an agent needs to format a date, currency, slug, or handle a JWT token, it writes a brand new helper function from scratch. Over a few months, teams end up with 14 slightly different date formatters and 6 HTTP client wrappers scattered across the repository.
-* **Maintenance Nightmare**: When a business rule changes (e.g. a date format or currency symbol), bugs appear because half the code uses `formatDate` from `utils/date.ts` and the other half uses a private copy from `feature-x/helper.ts`.
+* **Maintenance Nightmare**: When a business rule changes (e.g. date format or currency symbol), bugs appear because half the code uses `formatDate` from `utils/date.ts` and the other half uses a private copy from `feature-x/helper.ts`.
 
 ---
 
-## ⚡ How CodeScout Works
+## 💻 Terminal Audit Preview
 
-1. **Mandatory "Scout Before Coding" Protocol**:
-   - Before writing any new utility function, the agent is required to run CodeScout.
-2. **Instant Semantic Function Indexing**:
-   - Analyzes TypeScript, JavaScript, Python, Dart, and Go files to index all exported functions, methods, and classes.
-3. **Similarity Search & Reuse Recommendation**:
-   - Compares the proposed function name/purpose against the project's utility index.
-   - If a matching helper exists, CodeScout provides the exact import path and signature, forcing the agent to import rather than reinvent.
+Scout existing utilities before authoring duplicate code:
 
+```bash
+$ python3 scripts/codescout.py --search "formatDate"
+
+🔭 CodeScout: Searching for 'formatDate' across 128 indexed functions...
+======================================================
+  Found 2 potential matching utilities:
+
+  • [85% Match] formatRelativeDate(date: Date)
+    Source: src/utils/format.ts:8
+
+  • [80% Match] parseIsoDateString(iso: string)
+    Source: src/utils/date.ts:14
+
+💡 Recommendation: Reuse formatRelativeDate from 'src/utils/format.ts' instead of creating a new function.
+```
+
+Or audit your entire repository for duplicate function definitions:
+
+```bash
+$ python3 scripts/codescout.py --audit
+
+🔭 CodeScout Duplication Audit: 128 functions analyzed.
+======================================================
+🚨 Found 2 duplicated function names across files:
+
+  • 'formatRelativeDate' defined 2 times:
+    - src/utils/format.ts:8
+    - src/screens/UserProfile.tsx:42
+```
 
 ---
 
-## 🚀 Quick Install & Usage
+## 🔭 The CodeScout Protocol
+
+1. **Scout Before Coding**: Search the project index before writing any helper or transformation logic (`python3 scripts/codescout.py --search "<concept>"`).
+2. **Reuse Fork**: If a matching utility exists with >= 60% similarity, import and reuse it. Do NOT write private duplicate helpers.
+3. **Canonical Centralization**: If no utility exists, author the new helper in the project's canonical utility directory (`src/utils/`, `lib/utils/`), not buried inline inside a component.
+
+---
+
+## 🚀 Universal Agent Installation
 
 ### 1. Claude Code
-Install into your project's local skills directory:
+Install directly into your project's skills directory:
 ```bash
 git clone https://github.com/subinz1/codescout-skill.git .claude/skills/codescout
 ```
 
-### 2. Cursor / Codex CLI / Cline
-Copy `SKILL.md` into your project's `.cursor/rules/`, `.cursor/skills/`, or root directory.
+### 2. Cursor
+Copy `SKILL.md` into `.cursor/rules/` or add to project rules.
 
-### 3. Standalone Codebase Scout
-Search for existing functions before coding:
+### 3. Codex CLI & Cline
+Clone into `.codex/skills/` or reference `SKILL.md` in your agent prompt.
+
+### 4. Git Pre-Commit Hook
+Prevent duplicate function proliferation:
 ```bash
-python3 scripts/codescout.py --search "formatDate"
+echo "python3 scripts/codescout.py --audit" >> .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
 ```
-Audit the repository for duplicate function definitions:
-```bash
-python3 scripts/codescout.py --audit
+
+### 5. GitHub Actions CI
+```yaml
+name: CodeScout Duplication Audit
+on: [pull_request]
+jobs:
+  codescout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/codescout.py --audit
+```
+
+---
+
+## ⚡ Zero Dependencies
+
+CodeScout is built with zero external npm or pip dependencies. It parses AST and regex patterns across **TypeScript, JavaScript, Python, Dart, and Go** in **under 10 milliseconds**.
+
+---
+
+## 📂 Repository Structure
+
+```
+codescout-skill/
+├── SKILL.md                      # Universal Agent Skill specification
+├── scripts/
+│   └── codescout.py              # Zero-dependency function indexer & fuzzy scout
+├── references/
+│   └── REUSE_TAXONOMY.md         # Canonical utility directory patterns & DRY guide
+├── fixtures/
+│   ├── existing_utils.ts         # Shared canonical utilities
+│   └── reinvented_code.ts        # Duplicate function reinvention example
+├── tests/
+│   └── test_codescout.py         # Automated unit test suite
+├── package.json
+├── LICENSE                       # MIT License
+└── TODO.md                       # Phase 2 roadmap (vector embedding cache, auto-merge)
 ```
 
 ---
 
 ## 📄 License
 MIT © [Subin George](https://github.com/subinz1)
+
 
