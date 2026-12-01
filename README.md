@@ -22,3 +22,33 @@ A recent GitClear study analyzing 211M lines of code revealed that **duplicate c
 3. **Similarity Search & Reuse Recommendation**:
    - Compares the proposed function name/purpose against the project's utility index.
    - If a matching helper exists, CodeScout provides the exact import path and signature, forcing the agent to import rather than reinvent.
+
+
+---
+
+## 🚀 Quick Install & Usage
+
+### 1. Claude Code
+Install into your project's local skills directory:
+```bash
+git clone https://github.com/subinz1/codescout-skill.git .claude/skills/codescout
+```
+
+### 2. Cursor / Codex CLI / Cline
+Copy `SKILL.md` into your project's `.cursor/rules/`, `.cursor/skills/`, or root directory.
+
+### 3. Standalone Codebase Scout
+Search for existing functions before coding:
+```bash
+python3 scripts/codescout.py --search "formatDate"
+```
+Audit the repository for duplicate function definitions:
+```bash
+python3 scripts/codescout.py --audit
+```
+
+---
+
+## 📄 License
+MIT © [Subin George](https://github.com/subinz1)
+
