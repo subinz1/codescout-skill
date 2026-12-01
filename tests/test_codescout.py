@@ -37,5 +37,15 @@ class TestCodeScout(unittest.TestCase):
         self.assertIn('formatRelativeDate', dupes)
         self.assertEqual(len(dupes['formatRelativeDate']), 2)
 
+    def test_tokenized_word_matching(self):
+        from codescout import tokenize_words
+        words = tokenize_words('calculateTotalDiscount')
+        self.assertEqual(words, {'calculate', 'total', 'discount'})
+        
+        # Multi-word query 'format date' should match formatRelativeDate
+        matches = search_index(self.index, 'format date')
+        self.assertTrue(len(matches) > 0)
+        self.assertEqual(matches[0][1]['name'], 'formatRelativeDate')
+
 if __name__ == '__main__':
     unittest.main()

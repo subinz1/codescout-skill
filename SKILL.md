@@ -53,9 +53,16 @@ python3 scripts/codescout.py --search "<function-name-or-concept>"
 
 ---
 
-## 🛠️ Verification Command
-Run CodeScout to verify repository utility health:
+## 🛠️ Verification & Pre-Commit Commands
+Run CodeScout to verify repository utility health or install automated prevention:
 ```bash
+# 1. Search for existing utilities before authoring duplicates
+python3 scripts/codescout.py --search "<function-or-concept>"
+
+# 2. Audit codebase for duplicated function declarations
 python3 scripts/codescout.py --audit
+
+# 3. Install automated git pre-commit hook into your repo
+python3 scripts/codescout.py --install-hook
 ```
 If duplicates are discovered, merge them into the canonical source of truth.
