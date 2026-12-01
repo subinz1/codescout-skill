@@ -1,0 +1,21 @@
+{
+  "name": "codescout-skill",
+  "version": "1.0.0",
+  "description": "CodeScout - The Anti-Duplication & Reuse-First Codebase Scout Agent Skill",
+  "main": "scripts/codescout.py",
+  "scripts": {
+    "test": "python3 -m unittest discover tests",
+    "scout": "python3 scripts/codescout.py"
+  },
+  "keywords": [
+    "agent-skill",
+    "anti-duplication",
+    "code-reuse",
+    "dry",
+    "indexer",
+    "claude-code",
+    "cursor"
+  ],
+  "author": "Subin George",
+  "license": "MIT"
+}
