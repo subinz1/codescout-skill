@@ -47,5 +47,16 @@ class TestCodeScout(unittest.TestCase):
         self.assertTrue(len(matches) > 0)
         self.assertEqual(matches[0][1]['name'], 'formatRelativeDate')
 
+    def test_generate_import_snippet(self):
+        from codescout import generate_import_snippet
+        ts_item = {'name': 'formatCurrency', 'file': 'src/utils/format.ts'}
+        self.assertEqual(generate_import_snippet(ts_item), "import { formatCurrency } from './src/utils/format';")
+
+        py_item = {'name': 'calculate_tax', 'file': 'core/billing.py'}
+        self.assertEqual(generate_import_snippet(py_item), "from core.billing import calculate_tax")
+
+        dart_item = {'name': 'formatDate', 'file': 'lib/utils/date_formatter.dart'}
+        self.assertEqual(generate_import_snippet(dart_item), "import 'lib/utils/date_formatter.dart';")
+
 if __name__ == '__main__':
     unittest.main()

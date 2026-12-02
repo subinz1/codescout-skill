@@ -128,37 +128,98 @@ fi
     print(f"✅ CodeScout: Successfully installed git pre-commit hook to '{hook_path}'")
     return True
 
-def main():
+class Style:
+    RESET = '\033[0m'
+    BOLD = '\033[1m'
+    DIM = '\033[2m'
+    RED = '\033[31m'
+    GREEN = '\033[32m'
+    YELLOW = '\033[33m'
+    BLUE = '\033[34m'
+    MAGENTA = '\033[35m'
+    CYAN = '\033[36m'
+    WHITE = '\033[37m'
+
+def color(text: str, *styles: str, enabled: bool = True) -> str:
+    if not enabled:
+        return text
+    return "".join(styles) + text + Style.RESET
+
+def generate_import_snippet(item: dict, base_dir: str = '.') -> str:
+    fpath = item['file'].replace('\\', '/')
+    fname = item['name']
+
+    try:
+        rel = os.path.relpath(fpath, base_dir).replace('\\', '/')
+    except Exception:
+        rel = fpath
+
+    if not rel.startswith('.'):
+        rel = f"./{rel}"
+
+    if fpath.endswith(('.ts', '.tsx', '.js', '.jsx')):
+        clean_path = re.sub(r'\.[tj]sx?$', '', rel)
+        return f"import {{ {fname} }} from '{clean_path}';"
+    elif fpath.endswith('.py'):
+        mod = re.sub(r'^\./', '', rel)
+        mod = re.sub(r'\.py$', '', mod).replace('/', '.')
+        return f"from {mod} import {fname}"
+    elif fpath.endswith('.dart'):
+        clean = re.sub(r'^\./', '', rel)
+        return f"import '{clean}';"
+    return f"// Call {fname} from {rel}"
+
+
+def parse_args():
     parser = argparse.ArgumentParser(description="CodeScout - Anti-Duplication Utility Indexer")
-    parser.add_argument('--dir', default='.', help="Root directory to index")
-    parser.add_argument('--search', help="Search for existing function or concept")
+    parser.add_argument('query', nargs='?', default=None, help="Search query (function name, concept, or keyword)")
+    parser.add_argument('path', nargs='?', default=None, help="Directory to index (default: current directory)")
+    parser.add_argument('--dir', default='.', help="Alternative flag for root directory to index")
+    parser.add_argument('--search', help="Alternative flag for search query")
     parser.add_argument('--audit', action='store_true', help="Audit codebase for duplicate function names")
     parser.add_argument('--install-hook', action='store_true', help="Install automated git pre-commit hook")
+    parser.add_argument('--no-color', action='store_true', help="Disable colored output")
     parser.add_argument('--json', action='store_true', help="Output as JSON")
-    args = parser.parse_args()
+    return parser.parse_args()
+
+def main():
+    args = parse_args()
+    target_dir = args.path or args.dir
+    use_color = not args.no_color and sys.stdout.isatty() and 'NO_COLOR' not in os.environ
 
     if args.install_hook:
-        success = install_git_hook(args.dir)
+        success = install_git_hook(target_dir)
         sys.exit(0 if success else 1)
 
-    index = build_index(args.dir)
+    index = build_index(target_dir)
+    search_query = args.search or args.query
 
-    if args.search:
-        matches = search_index(index, args.search)
+    if search_query:
+        matches = search_index(index, search_query)
         if args.json:
-            print(json.dumps([{'score': round(s, 2), **it} for s, it in matches], indent=2))
+            print(json.dumps([{'score': round(s, 2), **it, 'import_snippet': generate_import_snippet(it, base_dir=target_dir)} for s, it in matches], indent=2))
             sys.exit(0)
 
-        print(f"\n🔭 CodeScout: Searching for '{args.search}' across {len(index)} indexed functions...\n" + "=" * 54)
+        banner = color(f"🔭 CodeScout: Searching for '{search_query}' across {len(index)} indexed functions...", Style.BOLD, Style.CYAN, enabled=use_color)
+        print(f"\n{banner}\n" + "=" * 60)
+
         if not matches:
-            print("  ℹ️ No matching utility found. Safe to author as a new canonical helper.")
+            msg = color("  ℹ️ No matching utility found. Safe to author as a new canonical helper.\n", Style.GREEN, enabled=use_color)
+            print(msg)
             sys.exit(0)
 
-        print(f"  Found {len(matches)} potential matching utilities:\n")
+        print(color(f"  Found {len(matches)} matching candidate(s):\n", Style.BOLD, enabled=use_color))
         for score, it in matches[:5]:
             match_pct = int(score * 100)
-            print(f"  • [{match_pct}% Match] {it['signature']}")
-            print(f"    Source: {it['file']}:{it['line']}\n")
+            score_color = Style.GREEN if match_pct >= 80 else (Style.YELLOW if match_pct >= 60 else Style.CYAN)
+            score_badge = color(f"[{match_pct}% Match]", Style.BOLD, score_color, enabled=use_color)
+            sig = color(it['signature'], Style.BOLD, Style.WHITE, enabled=use_color)
+            source = color(f"{it['file']}:{it['line']}", Style.CYAN, enabled=use_color)
+            snippet = color(generate_import_snippet(it, base_dir=target_dir), Style.DIM, enabled=use_color)
+
+            print(f"  • {score_badge} {sig}")
+            print(f"    Source: {source}")
+            print(f"    Import: {snippet}\n")
         sys.exit(0)
 
     if args.audit:
@@ -167,20 +228,54 @@ def main():
             print(json.dumps(dupes, indent=2))
             sys.exit(1 if dupes else 0)
 
-        print(f"\n🔭 CodeScout Duplication Audit: {len(index)} functions analyzed.\n" + "=" * 54)
+        banner = color(f"🔭 CodeScout Duplication Audit: {len(index)} functions analyzed.", Style.BOLD, Style.CYAN, enabled=use_color)
+        print(f"\n{banner}\n" + "=" * 60)
+
         if not dupes:
-            print("✅ Zero duplicate function declarations found! High reuse efficiency.")
+            print(color("✅ Zero duplicate function declarations found! High reuse efficiency.\n", Style.BOLD, Style.GREEN, enabled=use_color))
             sys.exit(0)
 
-        print(f"🚨 Found {len(dupes)} duplicated function names across files:\n")
+        print(color(f"🚨 Found {len(dupes)} duplicated function names across files:\n", Style.BOLD, Style.RED, enabled=use_color))
         for name, occurrences in dupes.items():
-            print(f"  • '{name}' defined {len(occurrences)} times:")
+            print(f"  • {color(name, Style.BOLD, Style.WHITE, enabled=use_color)} defined {len(occurrences)} times:")
             for occ in occurrences:
-                print(f"    - {occ['file']}:{occ['line']}")
+                loc_str = f"{occ['file']}:{occ['line']}"
+                print(f"    - {color(loc_str, Style.CYAN, enabled=use_color)}")
+        print()
         sys.exit(1)
 
-    print(f"🔭 CodeScout: Successfully indexed {len(index)} functions in '{args.dir}'.")
-    print("Use --search <query> or --audit to explore utilities.")
+    # Interactive / Zero-arg helper
+    if sys.stdout.isatty() and not args.json:
+        dupes = find_duplicates(index)
+        banner = color(f"🔭 CodeScout: Indexed {len(index)} functions in '{target_dir}'", Style.BOLD, Style.CYAN, enabled=use_color)
+        print(f"\n{banner}")
+        if dupes:
+            print(color(f"⚠️ Note: {len(dupes)} duplicate function names found. Run `codescout --audit` to inspect.", Style.YELLOW, enabled=use_color))
+        else:
+            print(color("✅ 0 duplicate functions found. Repository has healthy reuse architecture.", Style.GREEN, enabled=use_color))
+        
+        prompt = color("\nEnter a function name or concept to scout (or press Enter to exit): ", Style.BOLD, Style.WHITE, enabled=use_color)
+        try:
+            user_input = input(prompt).strip()
+            if user_input:
+                matches = search_index(index, user_input)
+                print()
+                if not matches:
+                    print(color("  ℹ️ No matching utility found. Safe to author new function.\n", Style.GREEN, enabled=use_color))
+                else:
+                    for score, it in matches[:5]:
+                        match_pct = int(score * 100)
+                        score_color = Style.GREEN if match_pct >= 80 else Style.YELLOW
+                        print(f"  • {color(f'[{match_pct}% Match]', Style.BOLD, score_color, enabled=use_color)} {it['signature']}")
+                        print(f"    Source: {it['file']}:{it['line']}")
+                        print(f"    Import: {generate_import_snippet(it, base_dir=target_dir)}\n")
+        except (EOFError, KeyboardInterrupt):
+            print()
+    else:
+        print(f"🔭 CodeScout: Successfully indexed {len(index)} functions in '{target_dir}'.")
+        print("Usage: codescout <query> or codescout --audit")
+    sys.exit(0)
 
 if __name__ == '__main__':
     main()
+

@@ -18,34 +18,40 @@ A recent GitClear study analyzing 211M lines of code revealed that **duplicate c
 
 ---
 
-## 💻 Terminal Audit Preview
+## 💻 Quickstart & Terminal Scout
 
-Scout existing utilities before authoring duplicate code:
+Scout existing utilities before authoring duplicate code with zero configuration:
 
 ```bash
-$ python3 scripts/codescout.py --search "formatDate"
+# 1. Scout for an existing function or concept
+$ codescout "formatDate"
 
+# 2. Scout inside a specific folder
+$ codescout "currency" src/utils/
+
+# 3. Interactive scout mode (indexes repository and prompts for queries)
+$ codescout
+
+# 4. Audit entire repository for duplicated function declarations
+$ codescout --audit
+
+# 5. Install automated pre-commit hook
+$ codescout --install-hook
+```
+
+```
 🔭 CodeScout: Searching for 'formatDate' across 128 indexed functions...
-======================================================
-  Found 2 potential matching utilities:
+============================================================
+  Found 2 matching candidate(s):
 
-  • [85% Match] formatRelativeDate(date: Date)
+  • [95% Match] formatRelativeDate(date: Date)
     Source: src/utils/format.ts:8
+    Import: import { formatRelativeDate } from './src/utils/format';
 
   • [80% Match] parseIsoDateString(iso: string)
     Source: src/utils/date.ts:14
-
-💡 Recommendation: Reuse formatRelativeDate from 'src/utils/format.ts' instead of creating a new function.
+    Import: import { parseIsoDateString } from './src/utils/date';
 ```
-
-Or audit your entire repository for duplicate function definitions:
-
-```bash
-$ python3 scripts/codescout.py --audit
-
-🔭 CodeScout Duplication Audit: 128 functions analyzed.
-======================================================
-🚨 Found 2 duplicated function names across files:
 
   • 'formatRelativeDate' defined 2 times:
     - src/utils/format.ts:8
