@@ -8,6 +8,7 @@ import re
 import sys
 import json
 import argparse
+import shlex
 from difflib import SequenceMatcher
 
 FUNCTION_PATTERNS = [
@@ -113,17 +114,21 @@ def install_git_hook(repo_dir: str = '.'):
         return False
 
     hook_path = os.path.join(hook_dir, 'pre-commit')
-    hook_script = """#!/bin/sh
+    hook_script = f"""#!/bin/sh
 # CodeScout Pre-commit Hook: Audit codebase for duplicate utility functions
 echo "🔭 CodeScout: Auditing for duplicate utility functions..."
-python3 scripts/codescout.py --audit
+python3 {shlex.quote(os.path.abspath(__file__))} --audit
 if [ $? -ne 0 ]; then
   echo "\\n❌ CodeScout: Duplicate function declarations detected. Reuse existing utilities."
   exit 1
 fi
 """
-    with open(hook_path, 'w', encoding='utf-8') as f:
-        f.write(hook_script)
+    try:
+        with open(hook_path, 'x', encoding='utf-8') as f:
+            f.write(hook_script)
+    except FileExistsError:
+        print(f"Error: '{hook_path}' already exists; leaving it unchanged.")
+        return False
     os.chmod(hook_path, 0o755)
     print(f"✅ CodeScout: Successfully installed git pre-commit hook to '{hook_path}'")
     return True

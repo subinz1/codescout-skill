@@ -58,5 +58,19 @@ class TestCodeScout(unittest.TestCase):
         dart_item = {'name': 'formatDate', 'file': 'lib/utils/date_formatter.dart'}
         self.assertEqual(generate_import_snippet(dart_item), "import 'lib/utils/date_formatter.dart';")
 
+    def test_hook_installation_preserves_existing_hook(self):
+        import tempfile
+        from pathlib import Path
+        from codescout import install_git_hook
+        with tempfile.TemporaryDirectory() as directory:
+            hooks = Path(directory) / '.git' / 'hooks'
+            hooks.mkdir(parents=True)
+            self.assertTrue(install_git_hook(directory))
+            hook = hooks / 'pre-commit'
+            original = hook.read_text()
+            self.assertIn(os.path.abspath(__import__('codescout').__file__), original)
+            self.assertFalse(install_git_hook(directory))
+            self.assertEqual(hook.read_text(), original)
+
 if __name__ == '__main__':
     unittest.main()
