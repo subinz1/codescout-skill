@@ -81,5 +81,13 @@ class TestCodeScout(unittest.TestCase):
             matches = search_index(build_index(directory), 'parse_value')
             self.assertEqual(matches[0][1]['name'], 'parse_value')
 
+    def test_missing_target_does_not_pass(self):
+        import subprocess
+        script = os.path.abspath(__import__('codescout').__file__)
+        result = subprocess.run([sys.executable, script, '--audit', '--dir', '/missing-target-xyz'],
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('directory does not exist', result.stderr)
+
 if __name__ == '__main__':
     unittest.main()

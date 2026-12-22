@@ -196,6 +196,10 @@ def main():
         success = install_git_hook(target_dir)
         sys.exit(0 if success else 1)
 
+    if not os.path.isdir(target_dir):
+        print(f"Error: directory does not exist: {target_dir}", file=sys.stderr)
+        sys.exit(2)
+
     index = build_index(target_dir)
     search_query = args.search or args.query
 
@@ -209,7 +213,7 @@ def main():
         print(f"\n{banner}\n" + "=" * 60)
 
         if not matches:
-            msg = color("  ℹ️ No matching utility found. Safe to author as a new canonical helper.\n", Style.GREEN, enabled=use_color)
+            msg = color("  ℹ️ No matching indexed utility found. Check the project before adding a helper.\n", Style.GREEN, enabled=use_color)
             print(msg)
             sys.exit(0)
 
@@ -257,7 +261,7 @@ def main():
         if dupes:
             print(color(f"⚠️ Note: {len(dupes)} duplicate function names found. Run `codescout --audit` to inspect.", Style.YELLOW, enabled=use_color))
         else:
-            print(color("✅ 0 duplicate functions found. Repository has healthy reuse architecture.", Style.GREEN, enabled=use_color))
+            print(color("✅ No duplicate names found in indexed declarations.", Style.GREEN, enabled=use_color))
         
         prompt = color("\nEnter a function name or concept to scout (or press Enter to exit): ", Style.BOLD, Style.WHITE, enabled=use_color)
         try:
@@ -266,7 +270,7 @@ def main():
                 matches = search_index(index, user_input)
                 print()
                 if not matches:
-                    print(color("  ℹ️ No matching utility found. Safe to author new function.\n", Style.GREEN, enabled=use_color))
+                    print(color("  ℹ️ No matching indexed utility found. Check the project before adding a helper.\n", Style.GREEN, enabled=use_color))
                 else:
                     for score, it in matches[:5]:
                         match_pct = int(score * 100)
