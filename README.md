@@ -5,16 +5,15 @@
 [![Dependencies: Zero](https://img.shields.io/badge/Dependencies-Zero-emerald.svg)](#zero-dependencies)
 [![Compatible: Claude Code | Cursor | Codex | Cline](https://img.shields.io/badge/Agents-Claude%20Code%20%7C%20Cursor%20%7C%20Codex%20%7C%20Cline-black.svg)](#-universal-agent-installation)
 
-**CodeScout** is an open-standard Agent Skill (`SKILL.md`) that eliminates the **8x code duplication explosion** in AI-assisted development. It forces coding agents to explore and index existing utilities, formatters, and wrappers before authoring new functions.
+**CodeScout** is an Agent Skill (`SKILL.md`) and name-based indexer that helps find existing utilities before adding similar functionality.
 
 ---
 
 ## 🚨 The Bottleneck
 
-A recent GitClear study analyzing 211M lines of code revealed that **duplicate code blocks have surged by over 800%** in AI-assisted repositories:
-* **Session Amnesia**: Because agents work on localized tasks, they are blind to existing helpers living in sibling directories.
-* **The Reinvention Trap**: When an agent needs to format a date, currency, slug, or handle a JWT token, it writes a brand new helper function from scratch. Over a few months, teams end up with 14 slightly different date formatters and 6 HTTP client wrappers scattered across the repository.
-* **Maintenance Nightmare**: When a business rule changes (e.g. date format or currency symbol), bugs appear because half the code uses `formatDate` from `utils/date.ts` and the other half uses a private copy from `feature-x/helper.ts`.
+Similar helpers can be difficult to discover in a large project. CodeScout
+searches indexed declaration names and identifies repeated names as candidates
+for review. Similar names do not necessarily mean equivalent behavior.
 
 ---
 
@@ -51,8 +50,6 @@ $ codescout --install-hook
   • [80% Match] parseIsoDateString(iso: string)
     Source: src/utils/date.ts:14
     Import: import { parseIsoDateString } from './src/utils/date';
-```
-
   • 'formatRelativeDate' defined 2 times:
     - src/utils/format.ts:8
     - src/screens/UserProfile.tsx:42
@@ -62,9 +59,9 @@ $ codescout --install-hook
 
 ## 🔭 The CodeScout Protocol
 
-1. **Scout Before Coding**: Search the project index before writing any helper or transformation logic (`python3 scripts/codescout.py --search "<concept>"`).
-2. **Reuse Fork**: If a matching utility exists with >= 60% similarity, import and reuse it. Do NOT write private duplicate helpers.
-3. **Canonical Centralization**: If no utility exists, author the new helper in the project's canonical utility directory (`src/utils/`, `lib/utils/`), not buried inline inside a component.
+1. **Scout**: Search the project index for a relevant name or concept.
+2. **Inspect**: Compare candidate behavior, tests, and dependencies; a score is not proof of equivalence.
+3. **Choose**: Reuse suitable code or follow the project's conventions for a new helper.
 
 ---
 
@@ -83,11 +80,11 @@ Copy `SKILL.md` into `.cursor/rules/` or add to project rules.
 Clone into `.codex/skills/` or reference `SKILL.md` in your agent prompt.
 
 ### 4. Git Pre-Commit Hook
-Prevent duplicate function proliferation:
+From the target repository, install a hook with the path to the skill:
 ```bash
-echo "python3 scripts/codescout.py --audit" >> .git/hooks/pre-commit
-chmod +x .git/hooks/pre-commit
+python3 /path/to/codescout/scripts/codescout.py --install-hook
 ```
+The installer leaves an existing hook unchanged.
 
 ### 5. GitHub Actions CI
 ```yaml
@@ -98,14 +95,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/codescout.py --audit
+      - uses: actions/checkout@v4
+        with:
+          repository: subinz1/codescout-skill
+          path: .codescout-skill
+      - run: python3 .codescout-skill/scripts/codescout.py --audit --dir src/
 ```
 
 ---
 
 ## ⚡ Zero Dependencies
 
-CodeScout is built with zero external npm or pip dependencies. It parses AST and regex patterns across **TypeScript, JavaScript, Python, Dart, and Go** in **under 10 milliseconds**.
+CodeScout uses the Python standard library and regular expressions to index
+declarations. It is not a full AST parser and can miss declarations or return
+false matches.
 
 ---
 
