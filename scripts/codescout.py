@@ -16,7 +16,7 @@ FUNCTION_PATTERNS = [
     re.compile(r'(?:export\s+)?(?:async\s+)?function\s+([A-Za-z0-9_]+)\s*\(([^\)]*)\)'),
     re.compile(r'(?:export\s+)?(?:const|let|var)\s+([A-Za-z0-9_]+)\s*=\s*(?:async\s*)?\(([^\)]*)\)\s*=>'),
     # Python def (including async def)
-    re.compile(r'(?:async\s+)?def\s+([A-Za-z0-9_]+)\s*\(([^\)]*)\):'),
+    re.compile(r'(?:async\s+)?def\s+([A-Za-z0-9_]+)\s*\(([^\)]*)\)\s*(?:->\s*[^:]+)?\s*:'),
     # Rust fn
     re.compile(r'(?:pub\s+)?fn\s+([A-Za-z0-9_]+)\s*(?:<[^>]*>)?\s*\(([^\)]*)\)'),
     # Go func

@@ -72,5 +72,14 @@ class TestCodeScout(unittest.TestCase):
             self.assertFalse(install_git_hook(directory))
             self.assertEqual(hook.read_text(), original)
 
+    def test_indexes_python_functions_with_return_annotations(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'helpers.py'
+            source.write_text('def parse_value(value: str) -> int:\n    return int(value)\n')
+            matches = search_index(build_index(directory), 'parse_value')
+            self.assertEqual(matches[0][1]['name'], 'parse_value')
+
 if __name__ == '__main__':
     unittest.main()
