@@ -9,6 +9,8 @@ import sys
 import json
 import argparse
 import shlex
+import io
+import tokenize
 from difflib import SequenceMatcher
 
 FUNCTION_PATTERNS = [
@@ -34,6 +36,17 @@ def index_file(file_path: str):
     except (OSError, UnicodeError) as exc:
         raise ValueError(f'Cannot index {file_path}: {exc}') from exc
 
+    python_definitions = None
+    if file_path.endswith('.py'):
+        python_definitions = {}
+        try:
+            tokens = tokenize.generate_tokens(io.StringIO(''.join(lines)).readline)
+            for token in tokens:
+                if token.type == tokenize.NAME and token.string == 'def':
+                    python_definitions.setdefault(token.start[0], []).append(token.start[1])
+        except (tokenize.TokenError, IndentationError) as exc:
+            raise ValueError(f'Cannot index {file_path}: {exc}') from exc
+
     in_block_comment = False
     for idx, line in enumerate(lines, 1):
         clean_line = line.strip()
@@ -49,8 +62,13 @@ def index_file(file_path: str):
             clean_line = clean_line.split('*/', 1)[1].strip()
         if clean_line.startswith('//') or clean_line.startswith('#'):
             continue
-        for pattern in FUNCTION_PATTERNS:
-            match = pattern.search(clean_line)
+        candidates = (
+            [FUNCTION_PATTERNS[3].match(line[column:])
+             for column in python_definitions.get(idx, [])]
+            if python_definitions is not None
+            else [pattern.search(clean_line) for pattern in FUNCTION_PATTERNS]
+        )
+        for match in candidates:
             if match:
                 func_name = match.group(1)
                 # Ignore test blocks like it, describe, test

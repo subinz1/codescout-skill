@@ -85,6 +85,19 @@ class TestCodeScout(unittest.TestCase):
             matches = search_index(build_index(directory), 'parse_value')
             self.assertEqual(matches[0][1]['name'], 'parse_value')
 
+    def test_python_examples_inside_docstrings_and_comments_are_not_indexed(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'helpers.py'
+            source.write_text('"""\ndef imaginary():\n    pass\n"""\n'
+                              '# def commented():\n'
+                              'example = "function not_python() {}"\n'
+                              'def actual(value: str) -> str:\n    return value\n'
+                              'async def load():\n    return None\n')
+            names = [item['name'] for item in build_index(directory)]
+            self.assertEqual(names, ['actual', 'load'])
+
     def test_missing_target_does_not_pass(self):
         import subprocess
         script = os.path.abspath(__import__('codescout').__file__)
