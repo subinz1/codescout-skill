@@ -111,5 +111,15 @@ class TestCodeScout(unittest.TestCase):
             names = [item['name'] for item in build_index(directory)]
             self.assertEqual(names, ['actual'])
 
+    def test_indexes_arrow_functions_with_unparenthesized_parameters(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'helpers.js'
+            source.write_text('const twice = value => value * 2;\n'
+                              'export const fetchOne = async item => item;\n')
+            signatures = {item['signature'] for item in build_index(directory)}
+            self.assertEqual(signatures, {'twice(value)', 'fetchOne(item)'})
+
 if __name__ == '__main__':
     unittest.main()
