@@ -70,8 +70,8 @@ def build_index(root_dir: str):
     index = []
     supported_exts = ('.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.dart', '.go', '.rs', '.java', '.cpp', '.c', '.cs', '.php')
     for root, dirs, files in os.walk(root_dir):
-        dirs[:] = [d for d in dirs if d not in {'node_modules', '.git', 'dist', 'build', '.dart_tool', '__pycache__', 'target', '.next'}]
-        for f in files:
+        dirs[:] = sorted(d for d in dirs if d not in {'node_modules', '.git', 'dist', 'build', '.dart_tool', '__pycache__', 'target', '.next'})
+        for f in sorted(files):
             if f.endswith(supported_exts):
                 file_path = os.path.join(root, f)
                 index.extend(index_file(file_path))

@@ -129,5 +129,15 @@ class TestCodeScout(unittest.TestCase):
             (Path(directory) / 'two.cjs').write_text('function two() {}\n')
             self.assertEqual({item['name'] for item in build_index(directory)}, {'one', 'two'})
 
+    def test_index_order_is_stable_for_duplicate_names(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'z.py').write_text('def duplicate():\n    pass\n')
+            (root / 'a.py').write_text('def duplicate():\n    pass\n')
+            duplicates = find_duplicates(build_index(directory))['duplicate']
+            self.assertEqual([Path(item['file']).name for item in duplicates], ['a.py', 'z.py'])
+
 if __name__ == '__main__':
     unittest.main()
