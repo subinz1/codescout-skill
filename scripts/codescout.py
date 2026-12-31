@@ -33,8 +33,19 @@ def index_file(file_path: str):
     except (OSError, UnicodeError) as exc:
         raise ValueError(f'Cannot index {file_path}: {exc}') from exc
 
+    in_block_comment = False
     for idx, line in enumerate(lines, 1):
         clean_line = line.strip()
+        if in_block_comment:
+            if '*/' not in clean_line:
+                continue
+            clean_line = clean_line.split('*/', 1)[1].strip()
+            in_block_comment = False
+        if clean_line.startswith('/*'):
+            if '*/' not in clean_line:
+                in_block_comment = True
+                continue
+            clean_line = clean_line.split('*/', 1)[1].strip()
         if clean_line.startswith('//') or clean_line.startswith('#'):
             continue
         for pattern in FUNCTION_PATTERNS:

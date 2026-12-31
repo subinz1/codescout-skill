@@ -101,5 +101,15 @@ class TestCodeScout(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn('Cannot index', result.stderr)
 
+    def test_does_not_index_declarations_inside_block_comments(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'helpers.ts'
+            source.write_text('/*\nfunction imaginary() {}\n*/\n'
+                              '/* comment */ function actual() {}\n')
+            names = [item['name'] for item in build_index(directory)]
+            self.assertEqual(names, ['actual'])
+
 if __name__ == '__main__':
     unittest.main()
