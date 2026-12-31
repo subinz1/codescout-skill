@@ -28,10 +28,10 @@ FUNCTION_PATTERNS = [
 def index_file(file_path: str):
     items = []
     try:
-        with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
+        with open(file_path, 'r', encoding='utf-8') as f:
             lines = f.readlines()
-    except Exception:
-        return []
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f'Cannot index {file_path}: {exc}') from exc
 
     for idx, line in enumerate(lines, 1):
         clean_line = line.strip()
@@ -200,7 +200,11 @@ def main():
         print(f"Error: directory does not exist: {target_dir}", file=sys.stderr)
         sys.exit(2)
 
-    index = build_index(target_dir)
+    try:
+        index = build_index(target_dir)
+    except ValueError as exc:
+        print(f'Error: {exc}', file=sys.stderr)
+        sys.exit(2)
     search_query = args.search or args.query
 
     if search_query:

@@ -89,5 +89,17 @@ class TestCodeScout(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('directory does not exist', result.stderr)
 
+    def test_unreadable_source_does_not_produce_a_clean_audit(self):
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        script = os.path.abspath(__import__('codescout').__file__)
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / 'broken.py').write_bytes(b'\xff')
+            result = subprocess.run([sys.executable, script, '--audit', '--dir', directory],
+                                    capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('Cannot index', result.stderr)
+
 if __name__ == '__main__':
     unittest.main()
