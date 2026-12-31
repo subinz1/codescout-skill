@@ -143,5 +143,17 @@ class TestCodeScout(unittest.TestCase):
             duplicates = find_duplicates(build_index(directory))['duplicate']
             self.assertEqual([Path(item['file']).name for item in duplicates], ['a.py', 'z.py'])
 
+    def test_virtual_environment_functions_are_not_indexed_as_project_code(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'project.py').write_text('def actual():\n    pass\n')
+            for name in ('.venv', 'venv', '.tox'):
+                folder = root / name
+                folder.mkdir()
+                (folder / 'dependency.py').write_text('def not_project_code():\n    pass\n')
+            self.assertEqual([item['name'] for item in build_index(directory)], ['actual'])
+
 if __name__ == '__main__':
     unittest.main()
