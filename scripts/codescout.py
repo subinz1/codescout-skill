@@ -103,6 +103,9 @@ def similarity_ratio(a: str, b: str):
     return seq_score
 
 def search_index(index, query: str, threshold: float = 0.5):
+    query = query.strip()
+    if not query:
+        return []
     results = []
     for item in index:
         ratio = similarity_ratio(query, item['name'])

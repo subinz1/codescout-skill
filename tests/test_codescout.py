@@ -26,6 +26,10 @@ class TestCodeScout(unittest.TestCase):
         top_match_item = matches[0][1]
         self.assertEqual(top_match_item['name'], 'formatRelativeDate')
 
+    def test_empty_queries_do_not_match_every_declaration(self):
+        self.assertEqual(search_index(self.index, ''), [])
+        self.assertEqual(search_index(self.index, '   '), [])
+
     def test_similarity_ratio_normalization(self):
         # snake_case and camelCase should match strongly
         score = similarity_ratio('format_date', 'formatDate')
