@@ -121,5 +121,13 @@ class TestCodeScout(unittest.TestCase):
             signatures = {item['signature'] for item in build_index(directory)}
             self.assertEqual(signatures, {'twice(value)', 'fetchOne(item)'})
 
+    def test_indexes_common_javascript_module_extensions(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / 'one.mjs').write_text('function one() {}\n')
+            (Path(directory) / 'two.cjs').write_text('function two() {}\n')
+            self.assertEqual({item['name'] for item in build_index(directory)}, {'one', 'two'})
+
 if __name__ == '__main__':
     unittest.main()
